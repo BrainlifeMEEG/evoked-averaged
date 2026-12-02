@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
   <a href="https://doi.org/10.25663/brainlife.app.618"><img src="https://img.shields.io/badge/Brainlife-brainlife.app.618-blue.svg" alt="Run on brainlife.io"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-see_LICENSE-lightgrey.svg" alt="License"></a>
+  <a href="license.txt"><img src="https://img.shields.io/badge/License-AGPL--3.0-lightgrey.svg" alt="License"></a>
 </p>
 
 ## At a glance
@@ -16,37 +16,38 @@
 
 > **Computes evoked responses from epoched MEG/EEG data with MNE-Python Epochs.average, optionally one per event type, and outputs an MNE evoked file, a figure and an HTML report.**
 
-Loads MNE epochs and averages them with mne.Epochs.average using the chosen channel picks and combination method (mean or median), either all together or separately for each condition. Produces ave.fif, a plot of the evoked response and an HTML QC report. Use it after epoching (and artifact rejection) to obtain ERPs/ERFs for later analyses.
+Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen channel picks and combination method (mean or median), either all together or separately for each condition. Produces `ave.fif`, a plot of the evoked response and an HTML QC report, and writes `product.json` with the run messages and the evoked figure. Use it after epoching (and artifact rejection) to obtain ERPs/ERFs for later analyses.
 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/epochs` |
-| **Outputs** | `neuro/meeg/mne/evoked` · `report/html` |
+| **Outputs** | `neuro/meeg/mne/evoked` · `generic/image/png` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
-| **Resources** | 1 CPUs · 3 GB memory |
+| **Resources** | 1 CPU · 3 GB memory · 0.17 h walltime (10 min) |
 | **Run it** | [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618) |
 
 #### Inputs
 
 | Input | Datatype | Required | Description |
 |---|---|---|---|
-| `fif` | `neuro/meeg/mne/epochs` | yes | Epoched MEG/EEG data (MNE -epo.fif). |
+| `fif` | `neuro/meeg/mne/epochs` | yes | Epoched MEG/EEG data (MNE `-epo.fif`). |
 
 #### Outputs
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (ave.fif), one per condition when by_event_type is true. |
-| `out_dir_report` | `report/html` | HTML report (report.html) with the evoked response visualisations. |
+| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`); one `Evoked` per condition when `by_event_type` is true. |
+| `out_figs` | `generic/image/png` | Plot of the evoked response (`evoked.png`). |
+| `out_report` | `report/html` | HTML QC report (`report.html`) with the evoked response visualisations. The brainlife.io registration declares the report output as `out_dir_report`, not `out_report`, so the report may not be archived to the project. |
 
 <details>
 <summary><b>Parameters</b> (3)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `picks` | string |  | The channel type to plot. For 'grad', the gradiometers are collected in pairs and the RMS for each pair is plotted. If None the first available channel type from order shown above is used. Defaults to None. |
-| `method` | string | `mean` | How to combine epochs: 'mean' or 'median' (passed to Epochs.average). |
-| `by_event_type` | boolean | `true` | If true, one Evoked object is computed per event type (condition); if false, all epochs are averaged together. |
+| `picks` | string | none | Channels to average: a channel type (e.g. `eeg`, `meg`), channel names, `all` or `data`. Blank averages all data channels. |
+| `method` | string | `"mean"` | How to combine epochs: `"mean"` or `"median"` (passed to `Epochs.average`). Do not leave it blank: a blank value is read as `None`, which MNE rejects. |
+| `by_event_type` | boolean | `false` | If true, one Evoked object is computed per event type (condition); if false, all epochs are averaged together. |
 
 </details>
 
@@ -56,18 +57,24 @@ Loads MNE epochs and averages them with mne.Epochs.average using the chosen chan
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose `neuro/meeg/mne/epochs` from your project, set the parameters and press **Execute**. The results are saved to your project as `neuro/meeg/mne/evoked`, `report/html`.
+Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose your epoched data (`neuro/meeg/mne/epochs`) as the `fif` input, set the parameters and press **Execute**. The evoked data are saved to your project as `neuro/meeg/mne/evoked` (the app also writes `out_report/report.html`, but the registered report id is `out_dir_report`, so check that the report was archived); the evoked figure is shown on the task page through `product.json`.
 
 ### Locally
 
-You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brainlifemeeg/mne:1.12.1`), [`jq`](https://jqlang.github.io/jq/).
+You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brainlifemeeg/mne:1.12.1`).
 
-1. Clone this repository.
-2. Create `config.json` with the paths to your inputs and the parameters:
+1. Clone this repository with its submodule:
+
+   ```bash
+   git clone --recurse-submodules --branch v1.0 https://github.com/BrainlifeMEEG/evoked-averaged.git
+   cd evoked-averaged
+   ```
+
+2. Create `config.json` with the path to your input and the parameters:
 
    ```json
    {
-       "fif": "/path/to/fif/fif",
+       "fif": "/path/to/sub-01_task-example_epo.fif",
        "picks": "",
        "method": "mean",
        "by_event_type": true
@@ -80,11 +87,14 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
 
 | key | type | default | description |
 |---|---|---|---|
-| `picks` | string | `""` | Channels to average, passed to `mne.Epochs.average()`: a channel *type* (e.g. `"eeg"`, `"meg"`), specific channel names, `"all"`, or `"data"`. If `None`, all data channels are used. |
-| `method` | string | `"mean"` | How to combine the data across epochs: `"mean"`/`"median"`, or any other value is passed through as a callable method name. |
-| `by_event_type` | boolean | `true` | When `true`, epochs are grouped by event type and a separate `Evoked` object is returned for each condition. When `false`, all epochs are averaged together into a single `Evoked` object. |
+| `fif` | string | required | Path to the epoched MNE data (`-epo.fif`) to average. |
+| `picks` | string | none | Channels to average, passed to `mne.Epochs.average()`: a channel *type* (e.g. `"eeg"`, `"meg"`), specific channel names, `"all"`, or `"data"`. If blank, all data channels are used. |
+| `method` | string | `"mean"` | How to combine the data across epochs: `"mean"` or `"median"`. Do not leave it blank: a blank value is read as `None`, which MNE rejects. |
+| `by_event_type` | boolean | `false` | When `true`, epochs are grouped by event type and a separate `Evoked` object is returned for each condition. When `false`, all epochs are averaged together into a single `Evoked` object. |
 
 ## Local Testing
+
+In a Python environment with MNE-Python installed and the `brainlife_utils` submodule checked out:
 
 ```bash
 # Update config.json with your data path
@@ -96,6 +106,7 @@ python main.py
 
 - Built with MNE-Python
 - Headless plotting via the matplotlib Agg backend
+- The figure (`out_figs/evoked.png`) shows the first condition only when `by_event_type` is true; the HTML report contains every condition
 - Compatible with downstream Brainlife.io MNE apps
 
 ## Citing
@@ -103,7 +114,7 @@ python main.py
 If you use this App, please cite it, the software it builds on and brainlife.io:
 
 - Compute evoked. brainlife.io App. [doi:10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618)
-- Gramfort A. et al. MEG and EEG data analysis with MNE-Python. Frontiers in Neuroscience 7:267 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
+- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7(267):1-13 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
 - Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
 - Avesani P, McPherson B, Hayashi S, et al. The open diffusion data derivatives, brain data upcycling via integrated publishing of derivatives and reproducible open cloud services. *Scientific Data* 6:69 (2019). [doi:10.1038/s41597-019-0073-y](https://doi.org/10.1038/s41597-019-0073-y)
 
@@ -128,9 +139,10 @@ If you use this App, please cite it, the software it builds on and brainlife.io:
 [![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1912270)
 [![NSF-IIS-2148700](https://img.shields.io/badge/NSF_IIS-2148700-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148700)
 [![NSF-OAC-1916518](https://img.shields.io/badge/NSF_OAC-1916518-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1916518)
+[![ANR-20-NEUC-0004](https://img.shields.io/badge/ANR-20--NEUC--0004-orange.svg)](https://anr.fr/Project-ANR-20-NEUC-0004/)
 
-<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running.</sub>
+<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running. These Apps were also supported by the French Agence Nationale de la Recherche (ANR-20-NEUC-0004).</sub>
 
 ## License
 
-See [LICENSE](LICENSE).
+Copyright (c) 2026 MEEG Brainlife team. Licensed under AGPL-3.0, see [license.txt](license.txt).
