@@ -1,6 +1,6 @@
 {
 
-    "fif": "/network/lustre/iss02/cenir/analyse/meeg/BRAINLIFE/datasets/dummy-epo.fif",
+    "fif": "/path/to/sub-01_task-example_epo.fif",
     "picks":"",
     "method":"mean",
     "by_event_type":true
