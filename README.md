@@ -38,7 +38,7 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 |---|---|---|
 | `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`); one `Evoked` per condition when `by_event_type` is true. |
 | `out_figs` | `generic/image/png` | Plot of the evoked response (`evoked.png`). |
-| `out_report` | `report/html` | HTML QC report (`report.html`) with the evoked response visualisations. The brainlife.io registration declares the report output as `out_dir_report`, not `out_report`, so the report may not be archived to the project. |
+| `out_report` | `report/html` | HTML QC report (`report.html`) with the evoked response visualisations. |
 
 <details>
 <summary><b>Parameters</b> (3)</summary>
@@ -57,7 +57,7 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose your epoched data (`neuro/meeg/mne/epochs`) as the `fif` input, set the parameters and press **Execute**. The evoked data are saved to your project as `neuro/meeg/mne/evoked` (the app also writes `out_report/report.html`, but the registered report id is `out_dir_report`, so check that the report was archived); the evoked figure is shown on the task page through `product.json`.
+Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose your epoched data (`neuro/meeg/mne/epochs`) as the `fif` input, set the parameters and press **Execute**. The evoked data are saved to your project as `neuro/meeg/mne/evoked` and the HTML report as `report/html`; the evoked figure is shown on the task page through `product.json`.
 
 ### Locally
 
