@@ -1,7 +1,7 @@
 <h1 align="center">Compute evoked</h1>
 
 <p align="center">
-  Computes evoked responses from epoched MEG/EEG data with MNE-Python Epochs.average, optionally one per event type, and outputs an MNE evoked file, a figure and an HTML report.
+  Computes evoked responses from epoched MEG/EEG data with MNE-Python Epochs.average, for all epochs, per event type or per named group of events, and outputs an MNE evoked file, joint plots and an HTML report.
 </p>
 
 <p align="center">
@@ -14,16 +14,16 @@
 
 <!-- brainlife-app:begin (generated from the App manifest; edit the manifest, not this block) -->
 
-> **Computes evoked responses from epoched MEG/EEG data with MNE-Python Epochs.average, optionally one per event type, and outputs an MNE evoked file, a figure and an HTML report.**
+> **Computes evoked responses from epoched MEG/EEG data with MNE-Python Epochs.average, for all epochs, per event type or per named group of events, and outputs an MNE evoked file, joint plots and an HTML report.**
 
-Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen channel picks and combination method (mean or median), either all together or separately for each condition. Produces `ave.fif`, a plot of the evoked response and an HTML QC report, and writes `product.json` with the run messages and the evoked figure. Use it after epoching (and artifact rejection) to obtain ERPs/ERFs for later analyses.
+Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen channel picks and combination method (mean or median): all together, separately for each event type, or one per named group of pooled events (`conditions`). Produces `ave.fif`, a joint plot (time courses and scalp maps) of each evoked response and an HTML QC report, and writes `product.json` with the run messages and the joint plots. Use it after epoching (and artifact rejection) to obtain ERPs/ERFs for later analyses.
 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/epochs` |
 | **Outputs** | `neuro/meeg/mne/evoked` · `generic/image/png` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
-| **Resources** | 1 CPU · 3 GB memory · 0.17 h walltime (10 min) |
+| **Resources** | 1 CPU · 8 GB memory · 0.5 h walltime (30 min) |
 | **Run it** | [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618) |
 
 #### Inputs
@@ -36,18 +36,20 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`); one `Evoked` per condition when `by_event_type` is true. |
-| `out_figs` | `generic/image/png` | Plot of the evoked response (`evoked.png`). |
+| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`): one `Evoked` per group of `conditions`, per event type, or a single one. |
+| `out_figs` | `generic/image/png` | Joint plot of each evoked response, one per channel type (`evoked.png`, or `evoked_<n>_<label>.png` for several responses; a trailing `_<k>` numbers the channel types). |
 | `out_report` | `report/html` | HTML QC report (`report.html`) with the evoked response visualisations. |
 
 <details>
-<summary><b>Parameters</b> (3)</summary>
+<summary><b>Parameters</b> (5)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `picks` | string | none | Channels to average: a channel type (e.g. `eeg`, `meg`), channel names, `all` or `data`. Blank averages all data channels. |
-| `method` | string | `"mean"` | How to combine epochs: `"mean"` or `"median"` (passed to `Epochs.average`). Do not leave it blank: a blank value is read as `None`, which MNE rejects. |
-| `by_event_type` | boolean | `false` | If true, one Evoked object is computed per event type (condition); if false, all epochs are averaged together. |
+| `method` | string | `"mean"` | How to combine epochs: `"mean"` or `"median"` (passed to `Epochs.average`). Blank means `"mean"`. |
+| `by_event_type` | boolean | `false` | If true, one Evoked object is computed per event type; if false, all epochs are averaged together. Ignored when `conditions` is set. |
+| `conditions` | string | none | Named groups of events to pool, one Evoked per group: `"label=event1,event2; label2=event3"`. |
+| `peaks` | string | none | Comma-separated times (s) of the scalp maps in the joint plots. Blank picks the peaks automatically. |
 
 </details>
 
@@ -57,7 +59,7 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 
 ### On brainlife.io
 
-Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose your epoched data (`neuro/meeg/mne/epochs`) as the `fif` input, set the parameters and press **Execute**. The evoked data are saved to your project as `neuro/meeg/mne/evoked` and the HTML report as `report/html`; the evoked figure is shown on the task page through `product.json`.
+Open the App at [doi.org/10.25663/brainlife.app.618](https://doi.org/10.25663/brainlife.app.618), choose your epoched data (`neuro/meeg/mne/epochs`) as the `fif` input, set the parameters and press **Execute**. The evoked data are saved to your project as `neuro/meeg/mne/evoked` and the HTML report as `report/html`; the joint plots are shown on the task page through `product.json`.
 
 ### Locally
 
@@ -77,7 +79,9 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
        "fif": "/path/to/sub-01_task-example_epo.fif",
        "picks": "",
        "method": "mean",
-       "by_event_type": true
+       "by_event_type": true,
+       "conditions": "",
+       "peaks": ""
    }
    ```
 
@@ -89,8 +93,10 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
 |---|---|---|---|
 | `fif` | string | required | Path to the epoched MNE data (`-epo.fif`) to average. |
 | `picks` | string | none | Channels to average, passed to `mne.Epochs.average()`: a channel *type* (e.g. `"eeg"`, `"meg"`), specific channel names, `"all"`, or `"data"`. If blank, all data channels are used. |
-| `method` | string | `"mean"` | How to combine the data across epochs: `"mean"` or `"median"`. Do not leave it blank: a blank value is read as `None`, which MNE rejects. |
-| `by_event_type` | boolean | `false` | When `true`, epochs are grouped by event type and a separate `Evoked` object is returned for each condition. When `false`, all epochs are averaged together into a single `Evoked` object. |
+| `method` | string | `"mean"` | How to combine the data across epochs: `"mean"` or `"median"`. Blank means `"mean"`. |
+| `by_event_type` | boolean | `false` | When `true`, epochs are grouped by event type and a separate `Evoked` object is returned for each one. When `false`, all epochs are averaged together into a single `Evoked` object. Ignored when `conditions` is set. |
+| `conditions` | string | none | Named groups of events to pool, each giving one `Evoked` whose comment is the group's label. Groups are separated by `;` and written `label=event1,event2`, e.g. `"A=event/a1,event/a2; B=event/b"`. Event names are matched as MNE does in `epochs[...]`, so `event` selects every `event/...`. A name that matches no event is reported as a warning and left out; a group that matches none stops the App. Epochs are pooled, so each one has the same weight. |
+| `peaks` | string | none | Comma-separated times in seconds, within the epoch window, for the scalp maps of the joint plots (e.g. `"0.1,0.2,0.3"`). Blank lets MNE pick the peaks. |
 
 ## Local Testing
 
@@ -106,7 +112,9 @@ python main.py
 
 - Built with MNE-Python
 - Headless plotting via the matplotlib Agg backend
-- The figure (`out_figs/evoked.png`) shows the first condition only when `by_event_type` is true; the HTML report contains every condition
+- Joint plots are drawn with `Evoked.plot_joint`; without channel positions only the time courses are drawn
+- `product.json` holds the figures up to its size limit (about 1 MB); all of them are written to `out_figs/`
+- For MEG data with many conditions, building the HTML report takes most of the run time
 - Compatible with downstream Brainlife.io MNE apps
 
 ## Citing
