@@ -47,15 +47,11 @@ from brainlife_utils import (
     create_product_json,
     add_image_to_product,
     add_info_to_product,
-    save_figure_with_base64,
     require_config_keys,
 )
 
 # Set up matplotlib for headless execution
 setup_matplotlib_backend()
-
-# product.json is capped at about 1 MB: embed figures up to this many characters
-PRODUCT_IMAGE_BUDGET = 900_000
 
 
 def fail(message):
@@ -160,7 +156,7 @@ evoked_list = evoked if isinstance(evoked, list) else [evoked]
 # == PLOT EVOKED ==
 # One joint plot per evoked. plot_joint returns a list of figures, one per
 # channel type, when the data has several.
-images = []    # (name shown on brainlife.io, base64 PNG)
+images = []    # (name shown on brainlife.io, path of the full-resolution PNG)
 for index, average in enumerate(evoked_list, start=1):
     comment = average.comment
     try:
@@ -183,9 +179,9 @@ for index, average in enumerate(evoked_list, start=1):
         suffix = f'_{part}' if len(figures) > 1 else ''
         figure.text(0.01, 0.99, comment, horizontalalignment='left', verticalalignment='top')
         name = f'Evoked response: {comment}' + (f' ({part}/{len(figures)})' if suffix else '')
-        image = save_figure_with_base64(
-            figure, os.path.join('out_figs', f'{stem}{suffix}.png'), dpi_file=150, dpi_base64=50)
-        images.append((name, image))
+        figure_path = os.path.join('out_figs', f'{stem}{suffix}.png')
+        figure.savefig(figure_path, dpi=150, bbox_inches='tight')
+        images.append((name, figure_path))
     plt.close('all')
 
 # == CREATE REPORT ==
@@ -211,16 +207,6 @@ if groups and by_event_type:
     add_info_to_product(product_items, "'conditions' is set, so 'by_event_type' was ignored.")
 for message in warnings:
     add_info_to_product(product_items, message, msg_type='warning')
-used, shown = 0, 0
-for name, image in images:
-    if used + len(image) > PRODUCT_IMAGE_BUDGET:
-        break
-    add_image_to_product(product_items, name, base64_data=image)
-    used, shown = used + len(image), shown + 1
-if shown < len(images):
-    add_info_to_product(
-        product_items,
-        f'{len(images) - shown} more figure(s) are not shown here (size limit); see out_figs/.',
-        msg_type='warning',
-    )
+for name, figure_path in images:
+    add_image_to_product(product_items, name, filepath=figure_path)
 create_product_json(product_items)
