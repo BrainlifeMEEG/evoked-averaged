@@ -113,7 +113,7 @@ python main.py
 - Built with MNE-Python
 - Headless plotting via the matplotlib Agg backend
 - Joint plots are drawn with `Evoked.plot_joint`; without channel positions only the time courses are drawn
-- `product.json` holds the figures up to its size limit (about 1 MB); all of them are written to `out_figs/`
+- `product.json` embeds screen-resolution copies of the figures (shrunk further if needed to stay under its 1 MB limit, and as a last resort with the largest ones left out, with a warning); all of them are written to `out_figs/` at full resolution
 - For MEG data with many conditions, building the HTML report takes most of the run time
 - Compatible with downstream Brainlife.io MNE apps
 
