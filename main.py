@@ -188,7 +188,7 @@ for index, average in enumerate(evoked_list, start=1):
 titles = [ev.comment for ev in evoked_list] if isinstance(evoked, list) else evoked.comment
 report = mne.Report(title='Evoked Averaging Report')
 report.add_evokeds(evokeds=evoked, titles=titles)
-report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False)
+report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False, open_browser=False)
 
 # == SAVE DATA ==
 mne.write_evokeds(os.path.join('out_dir', 'ave.fif'), evoked, overwrite=True)
