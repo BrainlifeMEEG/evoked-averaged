@@ -13,6 +13,8 @@ Inputs:
     - by_event_type: Whether to compute one evoked per event type
     - conditions: Named groups of events to pool, one evoked per group, written
       "label=event1,event2;label2=event3" (optional; overrides by_event_type)
+    - equalize: Comma-separated labels of 'conditions' whose trial counts are
+      equalized; adds one '<label>_eq' evoked per label (optional)
     - peaks: Comma-separated times in seconds for the scalp maps (optional)
 
 Outputs:
@@ -102,6 +104,18 @@ if config.get('conditions') is not None:
     if not groups:
         fail("'conditions' contains no group.")
 
+# "label1,label2": groups of 'conditions' whose trial counts are equalized;
+# each gets an extra evoked '<label>_eq' averaged after equalization.
+equalize = [label.strip() for label in str(config.get('equalize') or '').split(',') if label.strip()]
+if equalize:
+    if not groups:
+        fail("'equalize' names groups of 'conditions', which is empty.")
+    unknown = [label for label in equalize if label not in dict(groups)]
+    if unknown:
+        fail(f"'equalize' names groups that are not in 'conditions': {unknown}.")
+    if len(set(equalize)) != len(equalize) or len(equalize) < 2:
+        fail(f"'equalize' must name at least two different groups, got {equalize}.")
+
 peaks = config.get('peaks')
 if peaks is None:
     times = 'peaks'
@@ -138,6 +152,18 @@ for label, names in groups:
         fail(f"Group {label!r} has no epochs left.")
     selections.append((label, selected))
 
+if equalize:
+    # Full event names of each group (MNE equalizes lists of full names only)
+    full_names = {
+        label: sorted({event for name in names
+                       for event in mne.event.match_event_names(epochs.event_id, name, on_missing='ignore')})
+        for label, names in groups if label in equalize
+    }
+    shared = set.intersection(*(set(full_names[label]) for label in equalize))
+    if shared:
+        fail(f"Groups in 'equalize' share events ({sorted(shared)}); they must be disjoint.")
+    epochs_eq, dropped = epochs.copy().equalize_event_counts([full_names[label] for label in equalize])
+
 # == COMPUTE EVOKED ==
 try:
     if groups:
@@ -145,6 +171,10 @@ try:
         for label, selected in selections:
             average = selected.average(picks=picks, method=method)
             average.comment = label
+            evoked.append(average)
+        for label in equalize:
+            average = epochs_eq[full_names[label]].average(picks=picks, method=method)
+            average.comment = f'{label}_eq'
             evoked.append(average)
     else:
         evoked = epochs.average(picks=picks, method=method, by_event_type=by_event_type)
@@ -203,6 +233,9 @@ add_info_to_product(
     product_items,
     'Epochs averaged: ' + ', '.join(f'{ev.comment!r}: {ev.nave}' for ev in evoked_list),
 )
+if equalize:
+    add_info_to_product(product_items, f"Equalized trial counts of {', '.join(equalize)}: "
+                        f"{len(dropped)} epochs left out of the '_eq' averages.")
 if groups and by_event_type:
     add_info_to_product(product_items, "'conditions' is set, so 'by_event_type' was ignored.")
 for message in warnings:

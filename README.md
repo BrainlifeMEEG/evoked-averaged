@@ -36,12 +36,12 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`): one `Evoked` per group of `conditions`, per event type, or a single one. |
+| `out_dir` | `neuro/meeg/mne/evoked` | Evoked response(s) in MNE format (`ave.fif`): one `Evoked` per group of `conditions` (plus one `<label>_eq` per group in `equalize`), per event type, or a single one. |
 | `out_figs` | `generic/image/png` | Joint plot of each evoked response, one per channel type (`evoked.png`, or `evoked_<n>_<label>.png` for several responses; a trailing `_<k>` numbers the channel types). |
 | `out_report` | `report/html` | HTML QC report (`report.html`) with the evoked response visualisations. |
 
 <details>
-<summary><b>Parameters</b> (5)</summary>
+<summary><b>Parameters</b> (6)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
@@ -49,6 +49,7 @@ Loads MNE epochs and averages them with `mne.Epochs.average` using the chosen ch
 | `method` | string | `"mean"` | How to combine epochs: `"mean"` or `"median"` (passed to `Epochs.average`). Blank means `"mean"`. |
 | `by_event_type` | boolean | `false` | If true, one Evoked object is computed per event type; if false, all epochs are averaged together. Ignored when `conditions` is set. |
 | `conditions` | string | none | Named groups of events to pool, one Evoked per group: `"label=event1,event2; label2=event3"`. |
+| `equalize` | string | none | Comma-separated labels of `conditions` groups whose trial counts are equalized; each adds a `<label>_eq` Evoked. |
 | `peaks` | string | none | Comma-separated times (s) of the scalp maps in the joint plots. Blank picks the peaks automatically. |
 
 </details>
@@ -81,6 +82,7 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
        "method": "mean",
        "by_event_type": true,
        "conditions": "",
+       "equalize": "",
        "peaks": ""
    }
    ```
@@ -96,6 +98,7 @@ You need [Singularity/Apptainer](https://apptainer.org/) (the App runs in `brain
 | `method` | string | `"mean"` | How to combine the data across epochs: `"mean"` or `"median"`. Blank means `"mean"`. |
 | `by_event_type` | boolean | `false` | When `true`, epochs are grouped by event type and a separate `Evoked` object is returned for each one. When `false`, all epochs are averaged together into a single `Evoked` object. Ignored when `conditions` is set. |
 | `conditions` | string | none | Named groups of events to pool, each giving one `Evoked` whose comment is the group's label. Groups are separated by `;` and written `label=event1,event2`, e.g. `"A=event/a1,event/a2; B=event/b"`. Event names are matched as MNE does in `epochs[...]`, so `event` selects every `event/...`. A name that matches no event is reported as a warning and left out; a group that matches none stops the App. Epochs are pooled, so each one has the same weight. |
+| `equalize` | string | none | Comma-separated labels of groups defined in `conditions` (at least two, sharing no event) whose trial counts are equalized with `mne.Epochs.equalize_event_counts` (default `mintime` method: the epochs kept are those closest in time across groups). For each label an extra `Evoked` named `<label>_eq` is added, averaged over the equalized epochs; the plain averages stay. A label not in `conditions` stops the App. |
 | `peaks` | string | none | Comma-separated times in seconds, within the epoch window, for the scalp maps of the joint plots (e.g. `"0.1,0.2,0.3"`). Blank lets MNE pick the peaks. |
 
 ## Local Testing
